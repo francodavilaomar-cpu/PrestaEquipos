@@ -7,6 +7,7 @@ import edu.universidad.presta.dao.HistorialDao;
 import edu.universidad.presta.dao.PrestamoDao;
 import edu.universidad.presta.dao.SolicitudDao;
 import edu.universidad.presta.model.Equipo;
+import edu.universidad.presta.model.Prestamo;
 import edu.universidad.presta.model.Solicitud;
 import edu.universidad.presta.model.TopEquipo;
 import edu.universidad.presta.service.EquipoService;
@@ -98,6 +99,11 @@ public class EquipoServlet extends BaseServlet {
         String oficina = p(req, "oficina");
         String estado = p(req, "estado");
         String tab = p(req, "tab").isEmpty() ? "inventario" : p(req, "tab");
+        // La bandeja de solicitudes se movió a /prestamos/vencidos; esta pestaña ya no existe.
+        if ("solicitudes".equals(tab)) {
+            redirigir(req, res, "/prestamos/vencidos");
+            return;
+        }
         if (!Oficinas.ESTADOS_EQUIPO.containsKey(estado)) {
             estado = "";
         }
@@ -151,9 +157,46 @@ public class EquipoServlet extends BaseServlet {
             }
             req.setAttribute("solicitudesRegistrables", registrables);
         } else {
-            req.setAttribute("misSolicitudes", SolicitudDao.deUsuario(usuario(req).getId()));
-            req.setAttribute("misPrestamos", PrestamoDao.ultimos(usuario(req).getId(), 100));
-            req.setAttribute("equiposCatalogo", EquipoDao.catalogo());
+            List<Solicitud> misSols = SolicitudDao.deUsuario(usuario(req).getId());
+            List<Prestamo> misPres = PrestamoDao.ultimos(usuario(req).getId(), 100);
+            req.setAttribute("misSolicitudes", misSols);
+            req.setAttribute("misPrestamos", misPres);
+
+            // Equipos que el usuario ya tiene solicitados (pendientes/aprobados) o en préstamo activo
+            // se ocultan del catálogo hasta que la solicitud sea rechazada o el equipo sea devuelto.
+            Set<String> ocultos = new HashSet<>();
+            for (Solicitud s : misSols) {
+                String est = s.getEstado();
+                if ("pendiente".equals(est) || "aprobada".equals(est) || "prestado".equals(est)) {
+                    if (s.getEquipoSolicitado() != null) {
+                        ocultos.add(s.getEquipoSolicitado().toLowerCase());
+                    }
+                }
+            }
+            for (Prestamo pr : misPres) {
+                if (pr.getFechaDevolucionReal() == null) {
+                    if (pr.getEquipoNombre() != null) ocultos.add(pr.getEquipoNombre().toLowerCase());
+                    if (pr.getCodigoInventario() != null) ocultos.add(pr.getCodigoInventario().toLowerCase());
+                }
+            }
+            List<Equipo> catalogoCompleto = EquipoDao.catalogo();
+            List<Equipo> catalogoFiltrado = new ArrayList<>();
+            for (Equipo eq : catalogoCompleto) {
+                String nom = eq.getNombre() == null ? "" : eq.getNombre().toLowerCase();
+                String cod = eq.getCodigoInventario() == null ? "" : eq.getCodigoInventario().toLowerCase();
+                boolean ocultar = false;
+                for (String o : ocultos) {
+                    if (!o.isEmpty() && (o.contains(cod) || cod.contains(o)
+                            || o.contains(nom) || nom.contains(o))) {
+                        ocultar = true;
+                        break;
+                    }
+                }
+                if (!ocultar) {
+                    catalogoFiltrado.add(eq);
+                }
+            }
+            req.setAttribute("equiposCatalogo", catalogoFiltrado);
             req.setAttribute("categoriasCatalogo", CategoriaDao.resumenCatalogo());
             req.setAttribute("equiposDisponibles", EquipoDao.disponibles());
             // Equipos más solicitados (top 3 por préstamos históricos) para marcarlos con estrella.
@@ -194,10 +237,10 @@ public class EquipoServlet extends BaseServlet {
         req.setAttribute("solicitudes", solicitudes);
         req.setAttribute("solicitudesPendientes", pendientes);
         req.setAttribute("solicitudesRegistrables", registrables);
-        req.setAttribute("pageTitle", "Bandeja de Solicitudes");
+        req.setAttribute("pageTitle", "Bandeja de Notificaciones");
         req.setAttribute("nav", "equipos");
         req.setAttribute("tabActiva", "solicitudes");
-        render(req, res, "equipos/bandeja", "Bandeja de Solicitudes", "equipos");
+        render(req, res, "equipos/bandeja", "Bandeja de Notificaciones", "equipos");
     }
 
     private boolean esBandeja(HttpServletRequest req) {

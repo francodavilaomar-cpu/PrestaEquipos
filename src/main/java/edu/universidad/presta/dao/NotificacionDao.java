@@ -33,10 +33,15 @@ public final class NotificacionDao {
     public static List<Notificacion> deEncargado(int usuarioId) {
         List<Notificacion> lista = avisosActuales();
         Set<String> leidas = clavesLeidas(usuarioId);
+        List<Notificacion> resultado = new ArrayList<>();
         for (Notificacion n : lista) {
             n.setLeida(leidas.contains(n.getClave()));
+            // Las notificaciones ya vistas desaparecen del desplegable.
+            if (!n.isLeida()) {
+                resultado.add(n);
+            }
         }
-        return lista;
+        return resultado;
     }
 
     /** Avisos personalizados para un usuario normal: sus solicitudes y préstamos recientes. */
@@ -84,10 +89,15 @@ public final class NotificacionDao {
         // Más recientes primero
         lista.sort(Comparator.comparing(Notificacion::getFecha, Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder())));
         Set<String> leidas = clavesLeidas(usuarioId);
+        List<Notificacion> resultado = new ArrayList<>();
         for (Notificacion n : lista) {
             n.setLeida(leidas.contains(n.getClave()));
+            // Las notificaciones ya vistas desaparecen del desplegable.
+            if (!n.isLeida()) {
+                resultado.add(n);
+            }
         }
-        return lista;
+        return resultado;
     }
 
     /** Cantidad de avisos que todavía no se leyeron. */
@@ -203,7 +213,7 @@ public final class NotificacionDao {
         n.setMensaje((usuario == null ? "Un usuario" : usuario) + " solicitó " + equipo
                 + (oficina == null || oficina.isEmpty() ? "." : " para " + oficina + "."));
         n.setFecha(Db.dt(rs, "fecha_solicitud"));
-        n.setEnlace("/equipos/listar?tab=solicitudes");
+        n.setEnlace("/prestamos/vencidos");
         return n;
     }
 
@@ -218,7 +228,7 @@ public final class NotificacionDao {
         String msgAprob = (usuario == null ? "Un usuario" : usuario) + " - " + equipo + (oficina == null || oficina.isEmpty() ? "." : " (" + oficina + ").");
         n.setMensaje(msgAprob);
         n.setFecha(Db.dt(rs, "fecha_solicitud"));
-        n.setEnlace("/equipos/listar?tab=solicitudes");
+        n.setEnlace("/prestamos/vencidos");
         return n;
     }
 
@@ -233,7 +243,7 @@ public final class NotificacionDao {
         String msgAprob = (usuario == null ? "Un usuario" : usuario) + " - " + equipo + (oficina == null || oficina.isEmpty() ? "." : " (" + oficina + ").");
         n.setMensaje(msgAprob);
         n.setFecha(Db.dt(rs, "fecha_solicitud"));
-        n.setEnlace("/equipos/listar?tab=solicitudes");
+        n.setEnlace("/prestamos/vencidos");
         return n;
     }
 

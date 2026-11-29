@@ -22,7 +22,7 @@
         .b-print { background: #2563eb; } .b-pdf { background: #16a34a; } .b-close { background: #4b5563; }
         .barra button:disabled { opacity: .6; cursor: wait; }
         .hoja-wrap { padding: 1.5rem 1rem 2rem; overflow-x: auto; }
-        .hoja { position: relative; width: 210mm; min-height: 148mm; margin: 0 auto; background: #fff; padding: 14mm 16mm;
+        .hoja { position: relative; width: min(210mm, 100%); min-height: 148mm; margin: 0 auto; background: #fff; padding: 14mm 16mm;
                 box-shadow: 0 4px 16px rgba(0,0,0,.2); overflow: hidden; }
         .marca { position: absolute; inset: 0; background: url('${ctx}/assets/img/reporte-marca-agua.png') center/60% no-repeat; opacity: .07; pointer-events: none; }
         .cabecera { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; position: relative; }

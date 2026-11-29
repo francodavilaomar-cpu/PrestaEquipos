@@ -44,14 +44,12 @@
 
     <!-- Pestañas -->
     <ul class="nav nav-pills mb-6" id="equiposTabs" role="tablist">
-        <c:if test="${tabActiva != 'solicitudes'}">
         <li class="nav-item" role="presentation">
-            <button class="nav-link ${tabActiva != 'solicitudes' ? 'active' : ''}" id="tab-inventario-btn" data-toggle="pill" data-target="#tab-inventario" type="button" role="tab" aria-controls="tab-inventario" aria-selected="${tabActiva != 'solicitudes'}">
+            <button class="nav-link active" id="tab-inventario-btn" data-toggle="pill" data-target="#tab-inventario" type="button" role="tab" aria-controls="tab-inventario" aria-selected="true">
                 <i class="ri-apps-line me-1"></i> Catálogo de Equipos
                 <span class="badge bg-light text-dark ms-1" id="badgeContadorPestana">${equipos.size()}</span>
             </button>
         </li>
-        </c:if>
 
 
     </ul>
@@ -947,89 +945,39 @@
         </div>
 
         <!-- MIS SOLICITUDES -->
-        <div class="tab-pane fade ${tabActiva == 'mis_solicitudes' ? 'show active' : ''}" id="tab-mis-solicitudes" role="tabpanel">
-            <!-- Selector de registros por página -->
-            <div class="flex justify-end gap-2 mb-4 flex-wrap items-center">
-                <label for="selectRegistrosMisSol" class="text-[0.875em] text-muted mb-0">Mostrar</label>
-                <select id="selectRegistrosMisSol" class="form-select form-select-sm" style="width: auto;">
-                    <option value="5">5</option>
-                    <option value="10" selected>10</option>
-                    <option value="15">15</option>
-                    <option value="25">25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-                <span class="text-[0.875em] text-muted">registros</span>
-            </div>
-
-            <!-- Exportar ambas tablas -->
-            <div class="flex justify-end gap-2 mb-4 flex-wrap">
-                <button type="button" class="btn-export-excel" onclick="exportarMisSolicitudesExcel()" title="Exportar ambas tablas a Excel">
-                    <i class="ri-file-excel-2-line"></i> Excel (ambos cuadros)
-                </button>
-                <button type="button" class="btn-export-pdf" onclick="exportarMisSolicitudesPDF()" title="Exportar ambas tablas a PDF">
-                    <i class="ri-file-pdf-2-line"></i> PDF (ambos cuadros)
-                </button>
+        <div class="tab-pane fade ${tabActiva == 'mis_solicitudes' ? 'show active' : ''}" id="tab-mis-solicitudes" role="tabpanel" aria-labelledby="tab-mis-solicitudes-btn">
+            <!-- Búsqueda y exportación -->
+            <div class="flex justify-between items-center gap-2 mb-4 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <i class="ri-search-line text-muted"></i>
+                    <input type="text" id="busquedaMisSolicitudes" class="form-control" placeholder="Buscar equipo, estado..." style="max-width: 320px;">
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" class="btn-export-excel" onclick="exportarMisSolicitudesExcel()" title="Exportar todos los cuadros a Excel">
+                        <i class="ri-file-excel-2-line"></i> Excel (todos los cuadros)
+                    </button>
+                    <button type="button" class="btn-export-pdf" onclick="exportarMisSolicitudesPDF()" title="Exportar todos los cuadros a PDF">
+                        <i class="ri-file-pdf-2-line"></i> PDF (todos los cuadros)
+                    </button>
+                </div>
             </div>
 
             <!-- Prestando -->
-            <div class="card shadow-sm border-0 mb-6">
-                <div class="card-header bg-white py-4 px-6 flex flex-wrap justify-between items-center gap-2">
-                    <h6 class="mb-0 text-dark font-bold"><i class="ri-play-circle-line me-2 text-success text-xl"></i> Mis Equipos en Préstamo</h6>
-                    <div class="flex gap-2">
-                        <button type="button" class="btn-export-excel" onclick="exportTableToCSV('tablaMisPrestamos', 'mis_equipos_en_prestamo.csv')" title="Exportar a Excel (CSV)"><i class="ri-file-excel-2-line"></i> Excel</button>
-                        <button type="button" class="btn-export-pdf" onclick="exportTableToPDF('tablaMisPrestamos', 'Mis Equipos en Préstamo', 'mis_equipos_en_prestamo.pdf')" title="Exportar a PDF"><i class="ri-file-pdf-2-line"></i> PDF</button>
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0" id="tablaMisPrestamos">
-                            <thead>
-                                <tr>
-                                    <th class="ps-6">Equipo</th>
-                                    <th>Código</th>
-                                    <th>Fecha Préstamo</th>
-                                    <th>Devolución Esperada</th>
-                                    <th>Estado</th>
-                                    <th class="pe-6">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <c:set var="hayMisPrestamos" value="false"/>
-                                <c:forEach var="p" items="${misPrestamos}">
-                                    <c:if test="${empty p.fechaDevolucionReal}">
-                                        <c:set var="hayMisPrestamos" value="true"/>
-                                        <tr>
-                                            <td class="ps-6"><div class="font-semibold text-dark">${f:h(p.equipoNombre)}</div></td>
-                                            <td><span class="code-pill">${f:h(p.codigoInventario)}</span></td>
-                                            <td>${f:fecha(p.fechaPrestamo, 'dd/MM/yyyy HH:mm')}</td>
-                                            <td>${f:fecha(p.fechaDevolucionEsperada, 'dd/MM/yyyy')}</td>
-                                            <td><span class="badge ${p.estado == 'vencido' ? 'badge-vencido' : 'badge-prestado'}">${f:cap(p.estado)}</span></td>
-                                            <td class="pe-6">
-                                                <button type="button" class="btn btn-sm btn-primary shadow-sm"
-                                                        data-modal-url="${ctx}/prestamos/devolver?modal=1&amp;prestamo_id=${p.id}"
-                                                        data-modal-title="Devolver Equipo"
-                                                        data-modal-boton="Devolver">
-                                                    <i class="ri-arrow-go-back-line me-1"></i> Devolver
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    </c:if>
-                                </c:forEach>
-                                <c:if test="${!hayMisPrestamos}">
-                                    <tr><td colspan="6" class="text-center text-muted py-8">No tienes equipos en préstamo actualmente.</td></tr>
-                                </c:if>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
             <!-- Pendientes -->
             <div class="card shadow-sm border-0 mb-6">
                 <div class="card-header bg-white py-4 px-6 flex flex-wrap justify-between items-center gap-2">
                     <h6 class="mb-0 text-dark font-bold"><i class="ri-time-line me-2 text-warning text-xl"></i> Solicitudes Pendientes</h6>
-                    <div class="flex gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <label for="selectRegistrosMisSol" class="text-[0.875em] text-muted mb-0">Mostrar</label>
+                        <select id="selectRegistrosMisSol" class="form-select form-select-sm" style="width: auto;">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="15">15</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span class="text-[0.875em] text-muted">registros</span>
                         <button type="button" class="btn-export-excel" onclick="exportTableToCSV('tablaMisSolicitudesPendientes', 'mis_solicitudes_pendientes.csv')" title="Exportar a Excel (CSV)"><i class="ri-file-excel-2-line"></i> Excel</button>
                         <button type="button" class="btn-export-pdf" onclick="exportTableToPDF('tablaMisSolicitudesPendientes', 'Mis Solicitudes - Pendientes', 'mis_solicitudes_pendientes.pdf')" title="Exportar a PDF"><i class="ri-file-pdf-2-line"></i> PDF</button>
                     </div>
@@ -1081,6 +1029,20 @@
             <div class="card shadow-sm border-0 mb-6">
                 <div class="card-header bg-white py-4 px-6 flex flex-wrap justify-between items-center gap-2">
                     <h6 class="mb-0 text-dark font-bold"><i class="ri-history-line me-2 text-info text-xl"></i> Historial de Solicitudes (Aprobadas / Rechazadas)</h6>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <label for="selectRegistrosMisHist" class="text-[0.875em] text-muted mb-0">Mostrar</label>
+                        <select id="selectRegistrosMisHist" class="form-select form-select-sm" style="width: auto;">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="15">15</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span class="text-[0.875em] text-muted">registros</span>
+                        <button type="button" class="btn-export-excel" onclick="exportTableToCSV('tablaMisSolicitudesHistorial', 'mis_solicitudes_historial.csv')" title="Exportar a Excel (CSV)"><i class="ri-file-excel-2-line"></i> Excel</button>
+                        <button type="button" class="btn-export-pdf" onclick="exportTableToPDF('tablaMisSolicitudesHistorial', 'Historial de Solicitudes', 'mis_solicitudes_historial.pdf')" title="Exportar a PDF"><i class="ri-file-pdf-2-line"></i> PDF</button>
+                    </div>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -1098,7 +1060,7 @@
                             <tbody>
                                 <c:set var="hayHist" value="false"/>
                                 <c:forEach var="ms" items="${misSolicitudes}">
-                                    <c:if test="${ms.estado ne 'pendiente'}">
+                                    <c:if test="${ms.estado ne 'pendiente' and ms.estado ne 'devuelta'}">
                                         <c:set var="hayHist" value="true"/>
                                         <tr>
                                             <td class="ps-6 font-bold">${f:h(ms.equipoSolicitado)}</td>
@@ -1137,6 +1099,9 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+                <div class="card-footer bg-white py-3 px-6">
+                    <nav><ul class="pagination pagination-sm mb-0" id="pagMisSolicitudesHistorial"></ul></nav>
                 </div>
             </div>
 
@@ -1180,15 +1145,160 @@
             })();
             </script>
             <script>
+            (function () {
+                var select = document.getElementById('selectRegistrosMisPrestamos');
+                function paginar(idTabla, idPag) {
+                    var tabla = document.getElementById(idTabla);
+                    var cont = document.getElementById(idPag);
+                    if (!tabla || !cont) return;
+                    var filas = Array.from(tabla.querySelectorAll('tbody tr'));
+                    var pp = select ? (parseInt(select.value, 10) || 10) : 10;
+                    var total = Math.ceil(filas.length / pp);
+                    if (total <= 1) { cont.style.display = 'none'; return; }
+                    var pagina = 1;
+                    function render() {
+                        filas.forEach(function (fila, idx) {
+                            fila.style.display = (idx >= (pagina - 1) * pp && idx < pagina * pp) ? '' : 'none';
+                        });
+                        cont.innerHTML = '';
+                        for (var i = 1; i <= total; i++) {
+                            var li = document.createElement('li');
+                            li.className = 'page-item' + (i === pagina ? ' active' : '');
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'page-link';
+                            btn.textContent = i;
+                            (function (p) { btn.addEventListener('click', function () { pagina = p; render(); }); })(i);
+                            li.appendChild(btn);
+                            cont.appendChild(li);
+                        }
+                    }
+                    render();
+                }
+                paginar('tablaMisPrestamos', 'pagMisPrestamos');
+                if (select) select.addEventListener('change', function () {
+                    paginar('tablaMisPrestamos', 'pagMisPrestamos');
+                });
+            })();
+            </script>
+            <script>
+            (function () {
+                var select = document.getElementById('selectRegistrosMisDevueltos');
+                function paginar(idTabla, idPag) {
+                    var tabla = document.getElementById(idTabla);
+                    var cont = document.getElementById(idPag);
+                    if (!tabla || !cont) return;
+                    var filas = Array.from(tabla.querySelectorAll('tbody tr'));
+                    var pp = select ? (parseInt(select.value, 10) || 10) : 10;
+                    var total = Math.ceil(filas.length / pp);
+                    if (total <= 1) { cont.style.display = 'none'; return; }
+                    var pagina = 1;
+                    function render() {
+                        filas.forEach(function (fila, idx) {
+                            fila.style.display = (idx >= (pagina - 1) * pp && idx < pagina * pp) ? '' : 'none';
+                        });
+                        cont.innerHTML = '';
+                        for (var i = 1; i <= total; i++) {
+                            var li = document.createElement('li');
+                            li.className = 'page-item' + (i === pagina ? ' active' : '');
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'page-link';
+                            btn.textContent = i;
+                            (function (p) { btn.addEventListener('click', function () { pagina = p; render(); }); })(i);
+                            li.appendChild(btn);
+                            cont.appendChild(li);
+                        }
+                    }
+                    render();
+                }
+                paginar('tablaMisDevueltos', 'pagMisDevueltos');
+                if (select) select.addEventListener('change', function () {
+                    paginar('tablaMisDevueltos', 'pagMisDevueltos');
+                });
+            })();
+            </script>
+            <script>
+            (function () {
+                var select = document.getElementById('selectRegistrosMisHist');
+                function paginar(idTabla, idPag) {
+                    var tabla = document.getElementById(idTabla);
+                    var cont = document.getElementById(idPag);
+                    if (!tabla || !cont) return;
+                    var filas = Array.from(tabla.querySelectorAll('tbody tr'));
+                    var pp = select ? (parseInt(select.value, 10) || 10) : 10;
+                    var total = Math.ceil(filas.length / pp);
+                    if (total <= 1) { cont.style.display = 'none'; return; }
+                    var pagina = 1;
+                    function render() {
+                        filas.forEach(function (fila, idx) {
+                            fila.style.display = (idx >= (pagina - 1) * pp && idx < pagina * pp) ? '' : 'none';
+                        });
+                        cont.innerHTML = '';
+                        for (var i = 1; i <= total; i++) {
+                            var li = document.createElement('li');
+                            li.className = 'page-item' + (i === pagina ? ' active' : '');
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'page-link';
+                            btn.textContent = i;
+                            (function (p) { btn.addEventListener('click', function () { pagina = p; render(); }); })(i);
+                            li.appendChild(btn);
+                            cont.appendChild(li);
+                        }
+                    }
+                    render();
+                }
+                paginar('tablaMisSolicitudesHistorial', 'pagMisSolicitudesHistorial');
+                if (select) select.addEventListener('change', function () {
+                    paginar('tablaMisSolicitudesHistorial', 'pagMisSolicitudesHistorial');
+                });
+            })();
+            </script>
+            <script>
             function exportarMisSolicitudesExcel() {
-                exportMultipleTablesToCSV(['tablaMisSolicitudesPendientes', 'tablaMisPrestamos'], 'mis_solicitudes_completo.csv');
+                exportMultipleTablesToCSV(['tablaMisSolicitudesPendientes', 'tablaMisSolicitudesHistorial'], 'mis_solicitudes_completo.csv');
             }
             function exportarMisSolicitudesPDF() {
                 exportMultipleTablesToPDF([
                     { id: 'tablaMisSolicitudesPendientes', title: 'Mis Solicitudes - Pendientes' },
-                    { id: 'tablaMisPrestamos', title: 'Mis Equipos en Préstamo' }
+                    { id: 'tablaMisSolicitudesHistorial', title: 'Historial de Solicitudes' }
                 ], 'mis_solicitudes_completo.pdf');
             }
+            function normalizarBusquedaMis(s) {
+                return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            }
+            function filtrarMisSolicitudes() {
+                var term = normalizarBusquedaMis((document.getElementById('busquedaMisSolicitudes').value || '').trim());
+                ['tablaMisPrestamos', 'tablaMisSolicitudesPendientes', 'tablaMisSolicitudesHistorial'].forEach(function (id) {
+                    var tabla = document.getElementById(id);
+                    if (!tabla) return;
+                    var hay = false;
+                    tabla.querySelectorAll('tbody tr').forEach(function (row) {
+                        if (row.classList.contains('fila-placeholder')) return;
+                        var texto = normalizarBusquedaMis(row.innerText);
+                        if (term === '' || texto.indexOf(term) !== -1) {
+                            row.classList.remove('oculta-busqueda');
+                            row.style.display = '';
+                            hay = true;
+                        } else {
+                            row.classList.add('oculta-busqueda');
+                            row.style.display = 'none';
+                        }
+                    });
+                    tabla.querySelectorAll('tbody tr.fila-placeholder').forEach(function (ph) {
+                        if (term === '' || !hay) {
+                            ph.classList.remove('oculta-busqueda');
+                            ph.style.display = '';
+                        } else {
+                            ph.classList.add('oculta-busqueda');
+                            ph.style.display = 'none';
+                        }
+                    });
+                });
+            }
+            var buscadorMis = document.getElementById('busquedaMisSolicitudes');
+            if (buscadorMis) buscadorMis.addEventListener('input', filtrarMisSolicitudes);
             </script>
         </div>
     </div>

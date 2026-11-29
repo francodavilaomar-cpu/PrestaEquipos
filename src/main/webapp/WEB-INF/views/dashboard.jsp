@@ -49,7 +49,7 @@
                 </a>
             </div>
             <div class="col-span-12 xl:col-span-3 sm:col-span-6">
-                <a href="${ctx}/equipos/listar?estado=prestado" class="stat-card stat-card-curso">
+                <a href="${ctx}/prestamos/vencidos" class="stat-card stat-card-curso">
                     <div class="flex justify-between items-center">
                         <div class="stat-icon-box"><i class="ri-arrow-left-right-line"></i></div>
                         <span class="stat-pill">EN CURSO</span>

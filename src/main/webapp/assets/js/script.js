@@ -212,7 +212,7 @@ function exportMultipleTablesToCSV(tableIds, filename) {
 
     async function descargarCSV() {
         const fecha = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-        const xlsFilename = filename.replace(/\.csv$/i, '.xls');
+        const xlsFilename = filename.replace(/\.csv$/i, '') + sufijoArchivo() + '.xls';
         let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
         html += '<head><meta charset="utf-8"><style>';
         html += 'body{font-family:Calibri,Arial,sans-serif;font-size:11px;}';
@@ -266,6 +266,7 @@ function exportMultipleTablesToCSV(tableIds, filename) {
         }
     }
 
+    if (window.innerWidth < 768) { descargarCSV(); return; }
     if (typeof window.Swal !== 'undefined') {
         let previewHtml = '';
         sections.forEach(function (sec, idx) {
@@ -287,6 +288,13 @@ function exportMultipleTablesToCSV(tableIds, filename) {
     } else {
         descargarCSV();
     }
+}
+
+function sufijoArchivo() {
+    const p = (typeof window.reportePersona !== 'undefined' && window.reportePersona) ? window.reportePersona : null;
+    const nombre = p && p.nombre ? String(p.nombre).trim().replace(/\\s+/g, '_').replace(/[^A-Za-z0-9_\\-]/g, '') : 'usuario';
+    const fecha = new Date().toISOString().slice(0, 10);
+    return '_' + nombre + '_' + fecha;
 }
 
 function urlLogoUncp() {
@@ -370,7 +378,7 @@ async function exportTableToCSV(tableId, filename) {
 
     async function descargarCSV() {
         const fecha = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-        const xlsFilename = filename.replace(/\.csv$/i, '.xls');
+        const xlsFilename = filename.replace(/\.csv$/i, '') + sufijoArchivo() + '.xls';
         let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
         html += '<head><meta charset="utf-8"><style>';
         html += 'body{font-family:Calibri,Arial,sans-serif;font-size:11px;}';
@@ -418,6 +426,7 @@ async function exportTableToCSV(tableId, filename) {
         }
     }
 
+    if (window.innerWidth < 768) { descargarCSV(); return; }
     if (typeof window.Swal !== 'undefined') {
         const previewHtml = construirTablaPreview(headers || [], rowsData);
         Swal.fire({
@@ -519,8 +528,7 @@ async function generarPdfReporte(opts) {
     try { watermarkImg = await cargarImagen(ctxBase + '/assets/img/reporte-marca-agua.png'); } catch (e) { /* sin marca */ }
 
     const { jsPDF } = window.jspdf;
-    const ancho = tablas.some(function (t) { return t.head.length > 5; });
-    const doc = new jsPDF({ orientation: ancho ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const pw = doc.internal.pageSize.getWidth();
     const ph = doc.internal.pageSize.getHeight();
     const MARGEN = 20;
@@ -708,9 +716,9 @@ function mostrarVistaPreviaPdf(doc, filename, textoPie) {
     if (typeof window.Swal !== 'undefined') {
         Swal.fire({
             title: 'Vista previa - Exportar a PDF',
-            html: '<iframe src="' + url + '" style="width:100%;height:65vh;min-height:420px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;"></iframe>' +
+            html: '<iframe src="' + url + '" style="width:100%;height:55vh;min-height:260px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;"></iframe>' +
                   '<p class="text-muted mt-3 mb-0">' + textoPie + '</p>',
-            width: '90%',
+            width: window.innerWidth < 768 ? '96%' : '90%',
             showCancelButton: true,
             confirmButtonText: '<i class="ri-download-2-line me-1"></i> Descargar PDF',
             cancelButtonText: 'Cancelar',
@@ -719,7 +727,7 @@ function mostrarVistaPreviaPdf(doc, filename, textoPie) {
             if (result.isConfirmed) {
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = filename;
+                link.download = (filename || 'reporte').replace(/\.pdf$/i, '') + sufijoArchivo() + '.pdf';
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
@@ -752,6 +760,7 @@ async function exportarPdfReporte(tablas, filename, textoPie) {
         avisoErrorPdf('Error al generar PDF', 'Ocurrió un error al generar el PDF. Intenta nuevamente o usa la exportación a Excel.');
         return;
     }
+    // En móvil se descarga directamente (la vista previa con iframe no funciona bien en pantallas pequeñas).
     mostrarVistaPreviaPdf(doc, filename, textoPie);
 }
 

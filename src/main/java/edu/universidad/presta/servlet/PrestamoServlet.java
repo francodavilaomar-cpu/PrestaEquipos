@@ -64,6 +64,12 @@ public class PrestamoServlet extends BaseServlet {
             case "/devolver":
                 devolver(req, res);
                 break;
+            case "/eliminar-solicitud":
+                eliminarSolicitud(req, res);
+                break;
+            case "/eliminar-prestamo":
+                eliminarPrestamo(req, res);
+                break;
             default:
                 redirigir(req, res, "/prestamos/vencidos");
         }
@@ -272,6 +278,26 @@ public class PrestamoServlet extends BaseServlet {
         formularioDevolucion(req, res, errores);
     }
 
+    // ================================================================== eliminar solicitud
+    private void eliminarSolicitud(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        Integer id = entero(p(req, "solicitud_id"));
+        if (id != null) {
+            try { SolicitudDao.eliminar(id); flash(req, "Solicitud eliminada.", "success"); }
+            catch (Exception e) { flash(req, "No se pudo eliminar la solicitud.", "danger"); }
+        }
+        redirigir(req, res, "/prestamos/vencidos");
+    }
+
+    // ================================================================== eliminar prestamo
+    private void eliminarPrestamo(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        Integer id = entero(p(req, "prestamo_id"));
+        if (id != null) {
+            try { PrestamoDao.eliminar(id); flash(req, "Préstamo eliminado.", "success"); }
+            catch (Exception e) { flash(req, "No se pudo eliminar el préstamo.", "danger"); }
+        }
+        redirigir(req, res, "/prestamos/vencidos");
+    }
+
     // ================================================================== mis equipos (usuario)
 
     private void misEquipos(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
@@ -291,8 +317,12 @@ public class PrestamoServlet extends BaseServlet {
         }
         List<Prestamo> prestamos = PrestamoDao.activosYVencidos();
         long vencidos = prestamos.stream().filter(Prestamo::isVencido).count();
+        List<Prestamo> devueltos = PrestamoDao.todos().stream()
+                .filter(p -> "devuelto".equalsIgnoreCase(p.getEstado())).toList();
         req.setAttribute("prestamos", prestamos);
         req.setAttribute("totalVencidos", vencidos);
-        render(req, res, "prestamos/vencidos", "Préstamos Activos y Vencidos", "vencidos");
+        req.setAttribute("prestamosDevueltos", devueltos);
+        req.setAttribute("solicitudes", SolicitudDao.todas());
+        render(req, res, "prestamos/vencidos", "Bandeja de Solicitudes", "vencidos");
     }
 }

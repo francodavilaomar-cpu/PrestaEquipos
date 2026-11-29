@@ -190,4 +190,9 @@ public final class PrestamoDao {
                 rs -> new TopEquipo(rs.getString("nombre"), rs.getString("codigo_inventario"), rs.getLong("total_prestamos")),
                 desde.atStartOfDay(), hasta.atTime(23, 59, 59));
     }
+
+    /** Elimina un préstamo de la bandeja por su ID. */
+    public static void eliminar(int id) {
+        Db.update("DELETE FROM prestamos WHERE id = ?", id);
+    }
 }
